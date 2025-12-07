@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OFA 売上計算ツール</title>
+  <style>
+    body{
+      font-family: -apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif;
+      background: #f5f6fa;
+      margin:0;
+      padding:20px;
+    }
+    .wrap{
+      max-width:600px;
+      margin:0 auto;
+      background:#fff;
+      padding:18px;
+      border-radius:12px;
+      box-shadow:0 4px 12px rgba(0,0,0,.1);
+    }
+    h1{
+      font-size:20px;
+      margin-top:0;
+      color:#2c3e50;
+    }
+    label{display:block;font-size:13px;margin-top:12px;font-weight:700;}
+    input{
+      width:100%;
+      padding:8px;
+      margin-top:4px;
+      border-radius:8px;
+      border:1px solid #ccc;
+      font-size:14px;
+    }
+    button{
+      width:100%;
+      margin-top:18px;
+      padding:12px;
+      border:none;
+      border-radius:999px;
+      background:#e74c3c;
+      color:#fff;
+      font-size:15px;
+      font-weight:700;
+    }
+    .result{
+      margin-top:16px;
+      padding:10px;
+      background:#ecf9f1;
+      border-radius:8px;
+      font-size:14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>OFA 売上計算ツール</h1>
+
+    <label>① 1日の売上（円）</label>
+    <input id="daily" type="number" placeholder="例：35000">
+
+    <label>② 稼働日数（日）</label>
+    <input id="days" type="number" placeholder="例：22">
+
+    <label>③ ロイヤリティ・手数料 合計（％）</label>
+    <input id="rate" type="number" placeholder="例：20">
+
+    <button onclick="calc()">売上と手取りを計算する</button>
+
+    <div id="out" class="result">
+      ここに結果が表示されます。
+    </div>
+  </div>
+
+<script>
+function calc(){
+  const daily = Number(document.getElementById('daily').value || 0);
+  const days  = Number(document.getElementById('days').value  || 0);
+  const rate  = Number(document.getElementById('rate').value  || 0);
+
+  const sales = daily * days;
+  const fee   = sales * (rate/100);
+  const net   = sales - fee;
+
+  document.getElementById('out').innerText =
+    `総売上：${sales.toLocaleString()} 円\n` +
+    `控除合計：${fee.toLocaleString()} 円\n` +
+    `手取り：${net.toLocaleString()} 円`;
+}
+</script>
+</body>
+</html>

@@ -90,6 +90,11 @@
       font-weight:700;
       margin-top:10px;
     }
+    .field-hint{
+      font-size:11px;
+      color:#777;
+      margin-top:2px;
+    }
     input,select,textarea,button{
       font-family:inherit;
     }
@@ -184,13 +189,24 @@
 
     .total-today{
       margin-top:8px;
-      font-size:14px;
-      font-weight:800;
+      font-size:13px;
+      font-weight:700;
       text-align:right;
+      line-height:1.5;
     }
-    .total-today span{
+    .total-today span.amount{
       color:var(--ofa-red);
       font-size:16px;
+    }
+    .total-today span.net{
+      color:var(--ofa-green);
+      font-size:15px;
+    }
+    .roy-label{
+      font-size:11px;
+      color:#666;
+      display:block;
+      margin-top:2px;
     }
 
     /* メッセージ */
@@ -220,7 +236,7 @@
     .month-table{
       border-collapse:collapse;
       width:100%;
-      min-width:750px;
+      min-width:820px;
       font-size:11px;
     }
     .month-table th,
@@ -259,7 +275,7 @@
 <body>
   <div class="app-header">
     <div class="app-title">OFA 売上計算ツール</div>
-    <div class="app-sub">日報入力 × 取引先ごとの単価設定 × 月次実績 × JSONバックアップ</div>
+    <div class="app-sub">日報入力 × 取引先ごとの単価 & ロイヤリティ × 月次実績 × JSONバックアップ</div>
   </div>
 
   <div class="container">
@@ -370,7 +386,9 @@
           </tfoot>
         </table>
         <div class="total-today">
-          この日の売上合計：<span id="dailyTotalText">0</span> 円
+          この日の売上合計：<span id="dailyTotalText" class="amount">0</span> 円<br>
+          ロイヤリティ控除後：<span id="dailyNetText" class="net">0</span> 円
+          <span id="dailyRoyaltyLabel" class="roy-label">（ロイヤリティ 0％）</span>
         </div>
         <button class="btn btn-main" id="btnSaveDaily">
           この日を保存
@@ -382,7 +400,7 @@
     <!-- ② 単価設定 -->
     <div id="tab_unit" class="tab-content" style="display:none;">
       <div class="card">
-        <div class="section-title">取引先ごとの単価設定</div>
+        <div class="section-title">取引先ごとの単価設定 & ロイヤリティ</div>
         <label>取引先</label>
         <select id="unitClient">
           <option value="">選択してください</option>
@@ -399,6 +417,10 @@
         <button class="btn btn-sub btn-small" id="btnUnitLoad">
           保存済み単価を読み込む
         </button>
+
+        <label>ロイヤリティ率（％）</label>
+        <input class="num-input" id="unitRoyalty" placeholder="例：20">
+        <div class="field-hint">※この取引先の売上から差し引く率（例：OFAロイヤル、マネジメント料など）</div>
 
         <table class="table" style="margin-top:12px;">
           <thead>
@@ -437,7 +459,7 @@
         </table>
 
         <button class="btn btn-main" id="btnUnitSave">
-          この取引先の単価を保存
+          この取引先の単価・ロイヤリティを保存
         </button>
         <div id="unitMsg" class="msg"></div>
       </div>
@@ -471,7 +493,7 @@
       <div class="card">
         <div class="section-title">JSONバックアップ / 復元</div>
         <p style="font-size:11px;margin-top:0;">
-          ブラウザに保存されている「日報データ」と「単価設定」をまとめてバックアップできます。<br>
+          ブラウザに保存されている「日報データ」と「単価・ロイヤリティ設定」をまとめてバックアップできます。<br>
           他の端末に移す場合は、このJSONをコピーして貼り付けてください。
         </p>
         <button class="btn btn-green btn-small" id="btnMakeBackup">
@@ -493,8 +515,8 @@
 
 <script>
   // ====== 定数・ユーティリティ ======
-  const STORAGE_UNITS_KEY = 'ofaSalesUnitSettingsV1';
-  const STORAGE_RECORDS_KEY = 'ofaSalesDailyRecordsV1';
+  const STORAGE_UNITS_KEY = 'ofaSalesUnitSettingsV2';   // V2: ロイヤリティ対応
+  const STORAGE_RECORDS_KEY = 'ofaSalesDailyRecordsV2';
 
   const CARGO_TYPES = [
     '宅配','ポスティング','メール','一般集荷','代引き','チャーター便','スポット便'
@@ -530,6 +552,9 @@
     return Number(n||0).toLocaleString('ja-JP');
   }
 
+  // 現在の日報で使っているロイヤリティ率（％）
+  let currentRoyaltyRate = 0;
+
   // ====== タブ切り替え ======
   document.querySelectorAll('.tab-btn').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -564,8 +589,14 @@
       tr.querySelector('.subcell').textContent = fmt(sub);
       total += sub;
     });
+    const roy = currentRoyaltyRate || 0;
+    const net = total * (1 - roy/100);
+
     document.getElementById('dailyTotalCell').textContent = fmt(total);
     document.getElementById('dailyTotalText').textContent = fmt(total);
+    document.getElementById('dailyNetText').textContent = fmt(net);
+    document.getElementById('dailyRoyaltyLabel').textContent =
+      `（ロイヤリティ ${roy}%）`;
   }
 
   // 「この取引先の単価を読み込む」
@@ -581,8 +612,7 @@
       return;
     }
     const units = getUnitSettings();
-    const key = client;
-    const setting = units[key];
+    const setting = units[client];
     if(!setting){
       msg.textContent='この取引先の単価設定がまだありません。（②単価設定タブで登録してください）';
       msg.classList.add('ng');
@@ -592,10 +622,14 @@
     document.querySelectorAll('#dailyTable tbody tr').forEach(tr=>{
       const type = tr.getAttribute('data-type');
       const unitInput = tr.querySelector('[data-role="unit"]');
-      unitInput.value = setting[type] != null ? setting[type] : '';
+      unitInput.value = setting.prices && setting.prices[type] != null
+        ? setting.prices[type]
+        : '';
     });
+
+    currentRoyaltyRate = setting.royaltyRate || 0;
     recalcDailyTable();
-    msg.textContent='単価を読み込みました。数量を入力してください。';
+    msg.textContent='単価とロイヤリティ率を読み込みました。数量を入力してください。';
     msg.classList.add('ok');
     msg.style.display='block';
   });
@@ -628,6 +662,9 @@
       total += sub;
     });
 
+    const royaltyRate = currentRoyaltyRate || 0;
+    const net = total * (1 - royaltyRate/100);
+
     const record = {
       id:Date.now(),
       date,
@@ -636,6 +673,8 @@
       client,
       items,
       total,
+      royaltyRate,
+      net,
       createdAt:new Date().toISOString()
     };
 
@@ -664,13 +703,28 @@
     }
     const units = getUnitSettings();
     const setting = units[client];
-    CARGO_TYPES.forEach(type=>{
-      const el = document.getElementById('unitPrice_'+type);
-      if(el) el.value = setting && setting[type]!=null ? setting[type] : '';
-    });
-    msg.textContent = setting ? '保存済み単価を読み込みました。' : 'この取引先の保存済み単価はありません。';
-    msg.classList.add('ok');
-    msg.style.display='block';
+    if(setting){
+      document.getElementById('unitRoyalty').value =
+        setting.royaltyRate != null ? setting.royaltyRate : '';
+      CARGO_TYPES.forEach(type=>{
+        const el = document.getElementById('unitPrice_'+type);
+        el.value = setting.prices && setting.prices[type]!=null
+          ? setting.prices[type]
+          : '';
+      });
+      msg.textContent='保存済み単価・ロイヤリティを読み込みました。';
+      msg.classList.add('ok');
+      msg.style.display='block';
+    }else{
+      document.getElementById('unitRoyalty').value = '';
+      CARGO_TYPES.forEach(type=>{
+        const el = document.getElementById('unitPrice_'+type);
+        el.value = '';
+      });
+      msg.textContent='この取引先の保存済み設定はありません。';
+      msg.classList.add('ok');
+      msg.style.display='block';
+    }
   });
 
   document.getElementById('btnUnitSave').addEventListener('click',()=>{
@@ -684,15 +738,18 @@
       msg.style.display='block';
       return;
     }
-    const units = getUnitSettings();
-    const setting = {};
+    const royaltyRate = parseNum(document.getElementById('unitRoyalty').value);
+    const prices = {};
     CARGO_TYPES.forEach(type=>{
       const el = document.getElementById('unitPrice_'+type);
-      setting[type] = parseNum(el.value);
+      prices[type] = parseNum(el.value);
     });
-    units[client] = setting;
+
+    const units = getUnitSettings();
+    units[client] = {royaltyRate,prices};
     setUnitSettings(units);
-    msg.textContent='単価を保存しました。日報入力タブで読み込めます。';
+
+    msg.textContent='単価とロイヤリティ率を保存しました。日報入力タブで読み込めます。';
     msg.classList.add('ok');
     msg.style.display='block';
   });
@@ -723,6 +780,7 @@
     const tbodyRows = [];
     const totalsByType = {};
     let totalAll = 0;
+    let netAll = 0;
 
     list.forEach(rec=>{
       const d = new Date(rec.date+'T00:00:00');
@@ -730,13 +788,24 @@
       const row = [];
       row.push(`<td>${rec.date}<br>(${wday})</td>`);
       row.push(`<td>${rec.client||''}</td>`);
+      const royaltyRate = rec.royaltyRate || 0;
+      let rowNet = rec.net;
+      if(rowNet == null){
+        // 旧データ互換
+        rowNet = (rec.total||0) * (1 - royaltyRate/100);
+      }
+
       CARGO_TYPES.forEach(type=>{
-        const item = rec.items[type] || {qty:0};
+        const item = rec.items && rec.items[type] || {qty:0};
         row.push(`<td>${fmt(item.qty||0)}</td>`);
         totalsByType[type] = (totalsByType[type]||0) + (item.qty||0);
       });
       row.push(`<td>${fmt(rec.total||0)}</td>`);
+      row.push(`<td>${fmt(rowNet||0)}</td>`);
+      row.push(`<td>${royaltyRate}%</td>`);
+
       totalAll += rec.total||0;
+      netAll += rowNet||0;
       tbodyRows.push('<tr>'+row.join('')+'</tr>');
     });
 
@@ -744,13 +813,13 @@
     CARGO_TYPES.forEach(type=>{
       thead += `<th>${type}<br>数量</th>`;
     });
-    thead += '<th>日合計 (円)</th></tr>';
+    thead += '<th>日合計 (円)</th><th>手取り (円)</th><th>ロイヤリティ</th></tr>';
 
     let tfoot = '<tr><th>月合計</th><th></th>';
     CARGO_TYPES.forEach(type=>{
       tfoot += `<th>${fmt(totalsByType[type]||0)}</th>`;
     });
-    tfoot += `<th>${fmt(totalAll)}</th></tr>`;
+    tfoot += `<th>${fmt(totalAll)}</th><th>${fmt(netAll)}</th><th></th></tr>`;
 
     const tableHtml = `
       <thead>${thead}</thead>
@@ -761,7 +830,7 @@
     table.innerHTML = tableHtml;
     document.getElementById('monthTableWrap').style.display='block';
     document.getElementById('monthSummary').textContent =
-      `件数：${list.length}日 / この月の売上合計：${fmt(totalAll)} 円`;
+      `件数：${list.length}日 / この月の売上合計：${fmt(totalAll)} 円 / 手取り合計：${fmt(netAll)} 円`;
   });
 
   // CSV出力
@@ -786,16 +855,23 @@
 
     const header = ['日付','氏名','エリア','取引先']
       .concat(CARGO_TYPES.map(t=>t+' 数量'))
-      .concat(['日合計(円)']);
+      .concat(['日合計(円)','手取り(円)','ロイヤリティ(%)']);
 
     const rows = [header];
     list.forEach(rec=>{
+      const royaltyRate = rec.royaltyRate || 0;
+      let net = rec.net;
+      if(net == null){
+        net = (rec.total||0) * (1 - royaltyRate/100);
+      }
       const row = [rec.date,rec.name||'',rec.area||'',rec.client||''];
       CARGO_TYPES.forEach(type=>{
-        const item = rec.items[type] || {};
+        const item = rec.items && rec.items[type] || {};
         row.push((item.qty||0).toString());
       });
       row.push((rec.total||0).toString());
+      row.push((net||0).toString());
+      row.push(String(royaltyRate));
       rows.push(row);
     });
 

@@ -3,91 +3,874 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>OFA 売上計算ツール</title>
+  <title>OFA 売上計算（日報 & 月次実績）</title>
+
   <style>
+    :root{
+      --ofa-yellow:#F9CA24;
+      --ofa-black:#111111;
+      --ofa-gray:#f2f2f2;
+      --ofa-red:#E74C3C;
+      --ofa-green:#27AE60;
+    }
+    *{box-sizing:border-box;}
     body{
-      font-family: -apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif;
-      background: #f5f6fa;
       margin:0;
-      padding:20px;
+      font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif;
+      background:#f5f6fa;
+      color:#333;
     }
-    .wrap{
-      max-width:600px;
+    .container{
+      max-width:900px;
       margin:0 auto;
-      background:#fff;
-      padding:18px;
-      border-radius:12px;
-      box-shadow:0 4px 12px rgba(0,0,0,.1);
+      padding:12px 8px 32px;
     }
-    h1{
-      font-size:20px;
-      margin-top:0;
-      color:#2c3e50;
-    }
-    label{display:block;font-size:13px;margin-top:12px;font-weight:700;}
-    input{
-      width:100%;
-      padding:8px;
-      margin-top:4px;
-      border-radius:8px;
-      border:1px solid #ccc;
-      font-size:14px;
-    }
-    button{
-      width:100%;
-      margin-top:18px;
-      padding:12px;
-      border:none;
-      border-radius:999px;
-      background:#e74c3c;
+    .app-header{
+      background:var(--ofa-black);
       color:#fff;
-      font-size:15px;
+      padding:10px 12px;
+      border-radius:0 0 10px 10px;
+      box-shadow:0 2px 6px rgba(0,0,0,.35);
+      position:sticky;
+      top:0;
+      z-index:10;
+    }
+    .app-title{
+      font-size:16px;
+      font-weight:800;
+    }
+    .app-sub{
+      font-size:11px;
+      opacity:.85;
+      margin-top:2px;
+    }
+
+    /* タブ */
+    .tab-bar{
+      display:flex;
+      margin:10px 0;
+      border-radius:999px;
+      overflow:hidden;
+      border:1px solid #ddd;
+      background:#fff;
+    }
+    .tab-btn{
+      flex:1;
+      padding:8px 6px;
+      border:none;
+      background:none;
+      font-size:13px;
+      font-weight:700;
+      cursor:pointer;
+      color:#555;
+    }
+    .tab-btn.active{
+      background:var(--ofa-yellow);
+      color:#000;
+    }
+
+    /* 共通カード */
+    .card{
+      background:#fff;
+      border-radius:14px;
+      padding:14px 12px;
+      box-shadow:0 2px 6px rgba(0,0,0,.08);
+      margin-bottom:16px;
+    }
+    .section-title{
+      font-size:14px;
+      font-weight:800;
+      margin-bottom:6px;
+      border-left:4px solid var(--ofa-yellow);
+      padding-left:8px;
+    }
+    label{
+      display:block;
+      font-size:12px;
+      font-weight:700;
+      margin-top:10px;
+    }
+    input,select,textarea,button{
+      font-family:inherit;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="month"],
+    select,
+    textarea{
+      width:100%;
+      padding:8px 10px;
+      font-size:13px;
+      border-radius:999px;
+      border:1px solid #ccc;
+      margin-top:4px;
+    }
+    textarea{
+      border-radius:8px;
+      min-height:80px;
+      resize:vertical;
+    }
+    .row{
+      display:flex;
+      gap:8px;
+      margin-top:6px;
+    }
+    .row > div{flex:1;}
+
+    /* ボタン */
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:9px 14px;
+      border-radius:999px;
+      border:none;
+      font-size:13px;
+      font-weight:700;
+      cursor:pointer;
+      margin-top:10px;
+      gap:4px;
+    }
+    .btn-main{
+      width:100%;
+      background:var(--ofa-black);
+      color:#fff;
+    }
+    .btn-sub{
+      background:#eee;
+      color:#333;
+    }
+    .btn-warn{background:#fdecea;color:var(--ofa-red);}
+    .btn-green{background:#e9f9f0;color:var(--ofa-green);}
+    .btn-small{
+      padding:6px 10px;
+      font-size:11px;
+    }
+
+    /* 日報テーブル */
+    .table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:10px;
+      font-size:12px;
+    }
+    .table th,
+    .table td{
+      border:1px solid #e0e0e0;
+      padding:6px 4px;
+      text-align:right;
+    }
+    .table th{
+      background:#fff9e6;
       font-weight:700;
     }
-    .result{
-      margin-top:16px;
-      padding:10px;
-      background:#ecf9f1;
-      border-radius:8px;
+    .table td:first-child,
+    .table th:first-child{
+      text-align:left;
+    }
+    .table tfoot td{
+      background:#fff3c5;
+      font-weight:800;
+    }
+    .num-input{
+      width:90%;
+      padding:4px 6px;
+      border-radius:999px;
+      border:1px solid #ccc;
+      font-size:12px;
+      text-align:right;
+    }
+
+    .total-today{
+      margin-top:8px;
       font-size:14px;
+      font-weight:800;
+      text-align:right;
+    }
+    .total-today span{
+      color:var(--ofa-red);
+      font-size:16px;
+    }
+
+    /* メッセージ */
+    .msg{
+      margin-top:8px;
+      font-size:12px;
+      padding:6px 8px;
+      border-radius:6px;
+      display:none;
+    }
+    .msg.ok{
+      display:block;
+      background:#e9f9f0;
+      color:#1e7e34;
+    }
+    .msg.ng{
+      display:block;
+      background:#fdecea;
+      color:#a71d2a;
+    }
+
+    /* 月次実績 */
+    .month-table-wrap{
+      overflow-x:auto;
+      margin-top:8px;
+    }
+    .month-table{
+      border-collapse:collapse;
+      width:100%;
+      min-width:750px;
+      font-size:11px;
+    }
+    .month-table th,
+    .month-table td{
+      border:1px solid #ddd;
+      padding:4px 3px;
+      text-align:right;
+      white-space:nowrap;
+    }
+    .month-table th{
+      background:#fafafa;
+      font-weight:700;
+    }
+    .month-table td:first-child,
+    .month-table th:first-child{
+      position:sticky;
+      left:0;
+      background:#fff;
+      text-align:left;
+    }
+    .month-summary{
+      margin-top:8px;
+      font-size:12px;
+    }
+
+    /* データ管理 */
+    #backupJson{
+      font-size:11px;
+    }
+
+    @media (min-width:768px){
+      .container{padding:16px;}
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>OFA 売上計算ツール</h1>
+  <div class="app-header">
+    <div class="app-title">OFA 売上計算ツール</div>
+    <div class="app-sub">日報入力 × 取引先ごとの単価設定 × 月次実績 × JSONバックアップ</div>
+  </div>
 
-    <label>① 1日の売上（円）</label>
-    <input id="daily" type="number" placeholder="例：35000">
+  <div class="container">
+    <!-- タブ -->
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="daily">① 日報入力</button>
+      <button class="tab-btn" data-tab="unit">② 単価設定</button>
+      <button class="tab-btn" data-tab="monthly">③ 月次実績</button>
+      <button class="tab-btn" data-tab="data">④ データ管理</button>
+    </div>
 
-    <label>② 稼働日数（日）</label>
-    <input id="days" type="number" placeholder="例：22">
+    <!-- ① 日報入力 -->
+    <div id="tab_daily" class="tab-content">
+      <div class="card">
+        <div class="section-title">基本情報</div>
+        <div class="row">
+          <div>
+            <label>日付</label>
+            <input type="date" id="dailyDate">
+          </div>
+          <div>
+            <label>氏名</label>
+            <input type="text" id="dailyName" placeholder="例：森下洸">
+          </div>
+        </div>
+        <label>エリア</label>
+        <input type="text" id="dailyArea" placeholder="例：鹿児島市伊敷">
 
-    <label>③ ロイヤリティ・手数料 合計（％）</label>
-    <input id="rate" type="number" placeholder="例：20">
+        <label>取引先</label>
+        <select id="dailyClient">
+          <option value="">選択してください</option>
+          <option>ヤマト運輸</option>
+          <option>佐川急便</option>
+          <option>日本郵便</option>
+          <option>西濃運輸</option>
+          <option>福山通運</option>
+          <option>Amazon（SBS）</option>
+          <option>Amazon（丸和）</option>
+          <option>Amazon（祇園）</option>
+          <option>その他</option>
+        </select>
 
-    <button onclick="calc()">売上と手取りを計算する</button>
+        <button class="btn btn-sub btn-small" id="btnLoadUnitForDaily">
+          この取引先の単価を読み込む
+        </button>
+      </div>
 
-    <div id="out" class="result">
-      ここに結果が表示されます。
+      <div class="card">
+        <div class="section-title">荷物種別ごとの入力</div>
+        <table class="table" id="dailyTable">
+          <thead>
+            <tr>
+              <th>荷物種別</th>
+              <th>単価 (円)</th>
+              <th>数量</th>
+              <th>小計 (円)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-type="宅配">
+              <td>一般荷物（宅配）</td>
+              <td><input class="num-input unit-input" data-role="unit"></td>
+              <td><input class="num-input qty-input" data-role="qty"></td>
+              <td class="subcell">0</td>
+            </tr>
+            <tr data-type="ポスティング">
+              <td>ポスティング</td>
+              <td><input class="num-input unit-input" data-role="unit"></td>
+              <td><input class="num-input qty-input" data-role="qty"></td>
+              <td class="subcell">0</td>
+            </tr>
+            <tr data-type="メール">
+              <td>メール</td>
+              <td><input class="num-input unit-input" data-role="unit"></td>
+              <td><input class="num-input qty-input" data-role="qty"></td>
+              <td class="subcell">0</td>
+            </tr>
+            <tr data-type="一般集荷">
+              <td>一般集荷</td>
+              <td><input class="num-input unit-input" data-role="unit"></td>
+              <td><input class="num-input qty-input" data-role="qty"></td>
+              <td class="subcell">0</td>
+            </tr>
+            <tr data-type="代引き">
+              <td>代引き</td>
+              <td><input class="num-input unit-input" data-role="unit"></td>
+              <td><input class="num-input qty-input" data-role="qty"></td>
+              <td class="subcell">0</td>
+            </tr>
+            <tr data-type="チャーター便">
+              <td>チャーター便</td>
+              <td><input class="num-input unit-input" data-role="unit"></td>
+              <td><input class="num-input qty-input" data-role="qty"></td>
+              <td class="subcell">0</td>
+            </tr>
+            <tr data-type="スポット便">
+              <td>スポット便</td>
+              <td><input class="num-input unit-input" data-role="unit"></td>
+              <td><input class="num-input qty-input" data-role="qty"></td>
+              <td class="subcell">0</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3">合計</td>
+              <td id="dailyTotalCell">0</td>
+            </tr>
+          </tfoot>
+        </table>
+        <div class="total-today">
+          この日の売上合計：<span id="dailyTotalText">0</span> 円
+        </div>
+        <button class="btn btn-main" id="btnSaveDaily">
+          この日を保存
+        </button>
+        <div id="dailyMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <!-- ② 単価設定 -->
+    <div id="tab_unit" class="tab-content" style="display:none;">
+      <div class="card">
+        <div class="section-title">取引先ごとの単価設定</div>
+        <label>取引先</label>
+        <select id="unitClient">
+          <option value="">選択してください</option>
+          <option>ヤマト運輸</option>
+          <option>佐川急便</option>
+          <option>日本郵便</option>
+          <option>西濃運輸</option>
+          <option>福山通運</option>
+          <option>Amazon（SBS）</option>
+          <option>Amazon（丸和）</option>
+          <option>Amazon（祇園）</option>
+          <option>その他</option>
+        </select>
+        <button class="btn btn-sub btn-small" id="btnUnitLoad">
+          保存済み単価を読み込む
+        </button>
+
+        <table class="table" style="margin-top:12px;">
+          <thead>
+            <tr><th>荷物種別</th><th>単価 (円)</th></tr>
+          </thead>
+          <tbody>
+            <tr data-type="宅配">
+              <td>一般荷物（宅配）</td>
+              <td><input class="num-input" id="unitPrice_宅配"></td>
+            </tr>
+            <tr data-type="ポスティング">
+              <td>ポスティング</td>
+              <td><input class="num-input" id="unitPrice_ポスティング"></td>
+            </tr>
+            <tr data-type="メール">
+              <td>メール</td>
+              <td><input class="num-input" id="unitPrice_メール"></td>
+            </tr>
+            <tr data-type="一般集荷">
+              <td>一般集荷</td>
+              <td><input class="num-input" id="unitPrice_一般集荷"></td>
+            </tr>
+            <tr data-type="代引き">
+              <td>代引き</td>
+              <td><input class="num-input" id="unitPrice_代引き"></td>
+            </tr>
+            <tr data-type="チャーター便">
+              <td>チャーター便（日額）</td>
+              <td><input class="num-input" id="unitPrice_チャーター便"></td>
+            </tr>
+            <tr data-type="スポット便">
+              <td>スポット便（日額）</td>
+              <td><input class="num-input" id="unitPrice_スポット便"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <button class="btn btn-main" id="btnUnitSave">
+          この取引先の単価を保存
+        </button>
+        <div id="unitMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <!-- ③ 月次実績 -->
+    <div id="tab_monthly" class="tab-content" style="display:none;">
+      <div class="card">
+        <div class="section-title">月次実績表示</div>
+        <label>対象月</label>
+        <input type="month" id="monthInput">
+        <button class="btn btn-main" id="btnShowMonth">
+          この月の実績を表示
+        </button>
+        <button class="btn btn-sub btn-small" id="btnExportCsv">
+          CSV出力
+        </button>
+        <div id="monthMsg" class="msg"></div>
+
+        <div class="month-table-wrap" id="monthTableWrap" style="display:none;">
+          <table class="month-table" id="monthTable">
+            <!-- 動的に生成 -->
+          </table>
+          <div class="month-summary" id="monthSummary"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ④ データ管理 -->
+    <div id="tab_data" class="tab-content" style="display:none;">
+      <div class="card">
+        <div class="section-title">JSONバックアップ / 復元</div>
+        <p style="font-size:11px;margin-top:0;">
+          ブラウザに保存されている「日報データ」と「単価設定」をまとめてバックアップできます。<br>
+          他の端末に移す場合は、このJSONをコピーして貼り付けてください。
+        </p>
+        <button class="btn btn-green btn-small" id="btnMakeBackup">
+          現在のデータでJSONを作成
+        </button>
+        <textarea id="backupJson" placeholder="ここにJSONが表示されます / 貼り付けて復元します"></textarea>
+        <div style="margin-top:6px;">
+          <button class="btn btn-sub btn-small" id="btnRestore">
+            JSONから復元
+          </button>
+          <button class="btn btn-warn btn-small" id="btnClearAll">
+            すべてのデータを削除
+          </button>
+        </div>
+        <div id="dataMsg" class="msg"></div>
+      </div>
     </div>
   </div>
 
 <script>
-function calc(){
-  const daily = Number(document.getElementById('daily').value || 0);
-  const days  = Number(document.getElementById('days').value  || 0);
-  const rate  = Number(document.getElementById('rate').value  || 0);
+  // ====== 定数・ユーティリティ ======
+  const STORAGE_UNITS_KEY = 'ofaSalesUnitSettingsV1';
+  const STORAGE_RECORDS_KEY = 'ofaSalesDailyRecordsV1';
 
-  const sales = daily * days;
-  const fee   = sales * (rate/100);
-  const net   = sales - fee;
+  const CARGO_TYPES = [
+    '宅配','ポスティング','メール','一般集荷','代引き','チャーター便','スポット便'
+  ];
 
-  document.getElementById('out').innerText =
-    `総売上：${sales.toLocaleString()} 円\n` +
-    `控除合計：${fee.toLocaleString()} 円\n` +
-    `手取り：${net.toLocaleString()} 円`;
-}
+  function getUnitSettings(){
+    try{
+      return JSON.parse(localStorage.getItem(STORAGE_UNITS_KEY) || '{}');
+    }catch(e){
+      return {};
+    }
+  }
+  function setUnitSettings(obj){
+    localStorage.setItem(STORAGE_UNITS_KEY,JSON.stringify(obj));
+  }
+
+  function getRecords(){
+    try{
+      return JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || '[]');
+    }catch(e){
+      return [];
+    }
+  }
+  function setRecords(list){
+    localStorage.setItem(STORAGE_RECORDS_KEY,JSON.stringify(list));
+  }
+
+  function parseNum(v){
+    const n = parseFloat((v||'').toString().replace(/,/g,''));
+    return isNaN(n)?0:n;
+  }
+  function fmt(n){
+    return Number(n||0).toLocaleString('ja-JP');
+  }
+
+  // ====== タブ切り替え ======
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-content').forEach(c=>{
+        c.style.display = c.id === 'tab_'+tab ? 'block' : 'none';
+      });
+    });
+  });
+
+  // ====== 日報入力 初期設定 ======
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('dailyDate').value = today;
+  document.getElementById('monthInput').value = today.slice(0,7);
+
+  // 数値入力 → 小計計算
+  document.querySelectorAll('#dailyTable .unit-input, #dailyTable .qty-input')
+    .forEach(inp=>{
+      inp.addEventListener('input',recalcDailyTable);
+    });
+
+  function recalcDailyTable(){
+    let total = 0;
+    document.querySelectorAll('#dailyTable tbody tr').forEach(tr=>{
+      const unitInput = tr.querySelector('[data-role="unit"]');
+      const qtyInput  = tr.querySelector('[data-role="qty"]');
+      const unit = parseNum(unitInput.value);
+      const qty  = parseNum(qtyInput.value);
+      const sub  = unit * qty;
+      tr.querySelector('.subcell').textContent = fmt(sub);
+      total += sub;
+    });
+    document.getElementById('dailyTotalCell').textContent = fmt(total);
+    document.getElementById('dailyTotalText').textContent = fmt(total);
+  }
+
+  // 「この取引先の単価を読み込む」
+  document.getElementById('btnLoadUnitForDaily').addEventListener('click',()=>{
+    const client = document.getElementById('dailyClient').value;
+    const msg = document.getElementById('dailyMsg');
+    msg.className='msg';
+    msg.style.display='none';
+    if(!client){
+      msg.textContent='取引先を選択してください。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+    const units = getUnitSettings();
+    const key = client;
+    const setting = units[key];
+    if(!setting){
+      msg.textContent='この取引先の単価設定がまだありません。（②単価設定タブで登録してください）';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+    document.querySelectorAll('#dailyTable tbody tr').forEach(tr=>{
+      const type = tr.getAttribute('data-type');
+      const unitInput = tr.querySelector('[data-role="unit"]');
+      unitInput.value = setting[type] != null ? setting[type] : '';
+    });
+    recalcDailyTable();
+    msg.textContent='単価を読み込みました。数量を入力してください。';
+    msg.classList.add('ok');
+    msg.style.display='block';
+  });
+
+  // 日報保存
+  document.getElementById('btnSaveDaily').addEventListener('click',()=>{
+    const date  = document.getElementById('dailyDate').value;
+    const name  = document.getElementById('dailyName').value.trim();
+    const area  = document.getElementById('dailyArea').value.trim();
+    const client = document.getElementById('dailyClient').value;
+    const msg = document.getElementById('dailyMsg');
+    msg.className='msg';
+    msg.style.display='none';
+
+    if(!date || !name){
+      msg.textContent='日付と氏名は必須です。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+
+    const items = {};
+    let total = 0;
+    document.querySelectorAll('#dailyTable tbody tr').forEach(tr=>{
+      const type = tr.getAttribute('data-type');
+      const unit = parseNum(tr.querySelector('[data-role="unit"]').value);
+      const qty  = parseNum(tr.querySelector('[data-role="qty"]').value);
+      const sub  = unit * qty;
+      items[type] = {unit,qty,sub};
+      total += sub;
+    });
+
+    const record = {
+      id:Date.now(),
+      date,
+      name,
+      area,
+      client,
+      items,
+      total,
+      createdAt:new Date().toISOString()
+    };
+
+    const list = getRecords();
+    list.push(record);
+    list.sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+    setRecords(list);
+
+    recalcDailyTable();
+    msg.textContent='日報を保存しました。';
+    msg.classList.add('ok');
+    msg.style.display='block';
+  });
+
+  // ====== 単価設定 ======
+  document.getElementById('btnUnitLoad').addEventListener('click',()=>{
+    const client = document.getElementById('unitClient').value;
+    const msg = document.getElementById('unitMsg');
+    msg.className='msg';
+    msg.style.display='none';
+    if(!client){
+      msg.textContent='取引先を選択してください。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+    const units = getUnitSettings();
+    const setting = units[client];
+    CARGO_TYPES.forEach(type=>{
+      const el = document.getElementById('unitPrice_'+type);
+      if(el) el.value = setting && setting[type]!=null ? setting[type] : '';
+    });
+    msg.textContent = setting ? '保存済み単価を読み込みました。' : 'この取引先の保存済み単価はありません。';
+    msg.classList.add('ok');
+    msg.style.display='block';
+  });
+
+  document.getElementById('btnUnitSave').addEventListener('click',()=>{
+    const client = document.getElementById('unitClient').value;
+    const msg = document.getElementById('unitMsg');
+    msg.className='msg';
+    msg.style.display='none';
+    if(!client){
+      msg.textContent='取引先を選択してください。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+    const units = getUnitSettings();
+    const setting = {};
+    CARGO_TYPES.forEach(type=>{
+      const el = document.getElementById('unitPrice_'+type);
+      setting[type] = parseNum(el.value);
+    });
+    units[client] = setting;
+    setUnitSettings(units);
+    msg.textContent='単価を保存しました。日報入力タブで読み込めます。';
+    msg.classList.add('ok');
+    msg.style.display='block';
+  });
+
+  // ====== 月次実績 ======
+  document.getElementById('btnShowMonth').addEventListener('click',()=>{
+    const ym = document.getElementById('monthInput').value; // YYYY-MM
+    const msg = document.getElementById('monthMsg');
+    msg.className='msg';
+    msg.style.display='none';
+
+    if(!ym){
+      msg.textContent='対象月を選択してください。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+
+    const list = getRecords().filter(r=>r.date && r.date.startsWith(ym));
+    if(list.length===0){
+      msg.textContent='この月のデータがありません。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      document.getElementById('monthTableWrap').style.display='none';
+      return;
+    }
+
+    const tbodyRows = [];
+    const totalsByType = {};
+    let totalAll = 0;
+
+    list.forEach(rec=>{
+      const d = new Date(rec.date+'T00:00:00');
+      const wday = '日月火水木金土'[d.getDay()];
+      const row = [];
+      row.push(`<td>${rec.date}<br>(${wday})</td>`);
+      row.push(`<td>${rec.client||''}</td>`);
+      CARGO_TYPES.forEach(type=>{
+        const item = rec.items[type] || {qty:0};
+        row.push(`<td>${fmt(item.qty||0)}</td>`);
+        totalsByType[type] = (totalsByType[type]||0) + (item.qty||0);
+      });
+      row.push(`<td>${fmt(rec.total||0)}</td>`);
+      totalAll += rec.total||0;
+      tbodyRows.push('<tr>'+row.join('')+'</tr>');
+    });
+
+    let thead = '<tr><th>日付</th><th>取引先</th>';
+    CARGO_TYPES.forEach(type=>{
+      thead += `<th>${type}<br>数量</th>`;
+    });
+    thead += '<th>日合計 (円)</th></tr>';
+
+    let tfoot = '<tr><th>月合計</th><th></th>';
+    CARGO_TYPES.forEach(type=>{
+      tfoot += `<th>${fmt(totalsByType[type]||0)}</th>`;
+    });
+    tfoot += `<th>${fmt(totalAll)}</th></tr>`;
+
+    const tableHtml = `
+      <thead>${thead}</thead>
+      <tbody>${tbodyRows.join('')}</tbody>
+      <tfoot>${tfoot}</tfoot>
+    `;
+    const table = document.getElementById('monthTable');
+    table.innerHTML = tableHtml;
+    document.getElementById('monthTableWrap').style.display='block';
+    document.getElementById('monthSummary').textContent =
+      `件数：${list.length}日 / この月の売上合計：${fmt(totalAll)} 円`;
+  });
+
+  // CSV出力
+  document.getElementById('btnExportCsv').addEventListener('click',()=>{
+    const ym = document.getElementById('monthInput').value;
+    const msg = document.getElementById('monthMsg');
+    msg.className='msg';
+    msg.style.display='none';
+    if(!ym){
+      msg.textContent='対象月を選択してください。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+    const list = getRecords().filter(r=>r.date && r.date.startsWith(ym));
+    if(list.length===0){
+      msg.textContent='この月のデータがありません。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+
+    const header = ['日付','氏名','エリア','取引先']
+      .concat(CARGO_TYPES.map(t=>t+' 数量'))
+      .concat(['日合計(円)']);
+
+    const rows = [header];
+    list.forEach(rec=>{
+      const row = [rec.date,rec.name||'',rec.area||'',rec.client||''];
+      CARGO_TYPES.forEach(type=>{
+        const item = rec.items[type] || {};
+        row.push((item.qty||0).toString());
+      });
+      row.push((rec.total||0).toString());
+      rows.push(row);
+    });
+
+    const csv = rows.map(r=>r.map(v=>{
+      const s = (v==null?'':String(v)).replace(/"/g,'""');
+      return `"${s}"`;
+    }).join(',')).join('\r\n');
+
+    const blob = new Blob([csv],{type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ofa_sales_${ym}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    msg.textContent='CSVをダウンロードしました。';
+    msg.classList.add('ok');
+    msg.style.display='block';
+  });
+
+  // ====== データ管理 ======
+  document.getElementById('btnMakeBackup').addEventListener('click',()=>{
+    const json = JSON.stringify({
+      units:getUnitSettings(),
+      records:getRecords()
+    },null,2);
+    const ta = document.getElementById('backupJson');
+    ta.value = json;
+    const msg = document.getElementById('dataMsg');
+    msg.textContent='現在のデータでJSONを生成しました。コピーして保管してください。';
+    msg.className='msg ok';
+    msg.style.display='block';
+  });
+
+  document.getElementById('btnRestore').addEventListener('click',()=>{
+    const ta = document.getElementById('backupJson');
+    const msg = document.getElementById('dataMsg');
+    msg.className='msg';
+    msg.style.display='none';
+    if(!ta.value.trim()){
+      msg.textContent='復元するJSONを貼り付けてください。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+      return;
+    }
+    try{
+      const obj = JSON.parse(ta.value);
+      if(obj.units) setUnitSettings(obj.units);
+      if(obj.records) setRecords(obj.records);
+      msg.textContent='JSONから復元しました。';
+      msg.classList.add('ok');
+      msg.style.display='block';
+    }catch(e){
+      msg.textContent='JSONの形式が正しくありません。';
+      msg.classList.add('ng');
+      msg.style.display='block';
+    }
+  });
+
+  document.getElementById('btnClearAll').addEventListener('click',()=>{
+    const msg = document.getElementById('dataMsg');
+    msg.className='msg';
+    msg.style.display='none';
+    if(!confirm('本当にすべてのデータ（日報・単価設定）を削除しますか？')){
+      return;
+    }
+    localStorage.removeItem(STORAGE_UNITS_KEY);
+    localStorage.removeItem(STORAGE_RECORDS_KEY);
+    msg.textContent='ローカルに保存されていたデータを全削除しました。';
+    msg.classList.add('ok');
+    msg.style.display='block';
+  });
 </script>
 </body>
 </html>

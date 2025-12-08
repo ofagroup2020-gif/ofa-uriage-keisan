@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>OFA 売上計算（日報 & 月次実績）</title>
+  <title>OFA GROUP 売上計算ツール（日報 & 月次実績）</title>
 
   <style>
     :root{
@@ -12,12 +12,15 @@
       --ofa-gray:#f2f2f2;
       --ofa-red:#E74C3C;
       --ofa-green:#27AE60;
+      --ofa-blue:#3498DB;
     }
     *{box-sizing:border-box;}
     body{
       margin:0;
       font-family:-apple-system,BlinkMacSystemFont,"Noto Sans JP",sans-serif;
-      background:#f5f6fa;
+      /* OFAっぽい濃いめグラデ背景 */
+      background:linear-gradient(180deg,#ffdd59,#ff9f43,#ff6b6b,#9b59b6,#34495e);
+      background-attachment:fixed;
       color:#333;
     }
     .container{
@@ -25,64 +28,119 @@
       margin:0 auto;
       padding:12px 8px 32px;
     }
-    .app-header{
-      background:var(--ofa-black);
-      color:#fff;
-      padding:10px 12px;
-      border-radius:0 0 10px 10px;
-      box-shadow:0 2px 6px rgba(0,0,0,.35);
+
+    /* ===== ヘッダー（OFAロゴ＋黒帯） ===== */
+    .app-header-wrap{
       position:sticky;
       top:0;
-      z-index:10;
+      z-index:20;
+    }
+    .app-header{
+      background:linear-gradient(135deg,#111111,#2d3436);
+      color:#fff;
+      padding:10px 12px 8px;
+      box-shadow:0 2px 8px rgba(0,0,0,.45);
+    }
+    .app-header-top{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .header-logo-square{
+      width:50px;
+      height:50px;
+      border-radius:12px;
+      background:#ffffff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 0 0 2px rgba(255,255,255,.5),
+                 0 4px 10px rgba(0,0,0,.45);
+    }
+    .header-logo-square span{
+      font-weight:900;
+      font-size:24px;
+      letter-spacing:1px;
+      font-family:"Noto Sans JP",sans-serif;
+    }
+    .logo-o{color:#E74C3C;} /* 赤 */
+    .logo-f{color:#F1C40F;} /* 黄 */
+    .logo-a{color:#3498DB;} /* 青 */
+
+    .app-title-block{
+      flex:1;
+      min-width:0;
     }
     .app-title{
       font-size:16px;
-      font-weight:800;
+      font-weight:900;
+      letter-spacing:1px;
     }
     .app-sub{
       font-size:11px;
-      opacity:.85;
+      opacity:.88;
       margin-top:2px;
     }
+    .app-badge-row{
+      margin-top:6px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:6px;
+      font-size:10px;
+    }
+    .app-badge{
+      padding:3px 8px;
+      border-radius:999px;
+      background:rgba(255,255,255,.12);
+      border:1px solid rgba(255,255,255,.4);
+    }
 
-    /* タブ */
+    /* ===== タブ ===== */
+    .tab-bar-wrap{
+      background:#111111;
+    }
     .tab-bar{
       display:flex;
-      margin:10px 0;
-      border-radius:999px;
-      overflow:hidden;
-      border:1px solid #ddd;
-      background:#fff;
+      max-width:900px;
+      margin:0 auto 10px;
+      padding:6px 8px 10px;
+      gap:6px;
     }
     .tab-btn{
       flex:1;
-      padding:8px 6px;
+      padding:7px 4px;
       border:none;
-      background:none;
-      font-size:13px;
+      border-radius:999px;
+      font-size:12px;
       font-weight:700;
       cursor:pointer;
-      color:#555;
+      color:#f5f6fa;
+      background:#2f3640;
+      border:1px solid #444;
     }
     .tab-btn.active{
       background:var(--ofa-yellow);
       color:#000;
+      border-color:#f1c40f;
+      box-shadow:0 2px 5px rgba(0,0,0,.4);
     }
 
-    /* 共通カード */
+    /* ===== 共通カード ===== */
     .card{
-      background:#fff;
-      border-radius:14px;
+      background:rgba(255,255,255,0.96);
+      border-radius:16px;
       padding:14px 12px;
-      box-shadow:0 2px 6px rgba(0,0,0,.08);
+      box-shadow:0 4px 16px rgba(0,0,0,.18);
       margin-bottom:16px;
+      backdrop-filter:blur(6px);
     }
     .section-title{
       font-size:14px;
       font-weight:800;
       margin-bottom:6px;
-      border-left:4px solid var(--ofa-yellow);
       padding-left:8px;
+      border-left:4px solid var(--ofa-yellow);
+      color:#2d3436;
     }
     label{
       display:block;
@@ -110,9 +168,10 @@
       border-radius:999px;
       border:1px solid #ccc;
       margin-top:4px;
+      background:#fbfbfb;
     }
     textarea{
-      border-radius:8px;
+      border-radius:10px;
       min-height:80px;
       resize:vertical;
     }
@@ -123,7 +182,7 @@
     }
     .row > div{flex:1;}
 
-    /* ボタン */
+    /* ===== ボタン ===== */
     .btn{
       display:inline-flex;
       align-items:center;
@@ -139,12 +198,17 @@
     }
     .btn-main{
       width:100%;
-      background:var(--ofa-black);
-      color:#fff;
+      background:linear-gradient(135deg,#F9CA24,#f1c40f);
+      color:#000;
+      box-shadow:0 3px 0 #b7950b;
+    }
+    .btn-main:active{
+      transform:translateY(1px);
+      box-shadow:none;
     }
     .btn-sub{
-      background:#eee;
-      color:#333;
+      background:#ecf0f1;
+      color:#2d3436;
     }
     .btn-warn{background:#fdecea;color:var(--ofa-red);}
     .btn-green{background:#e9f9f0;color:var(--ofa-green);}
@@ -153,7 +217,7 @@
       font-size:11px;
     }
 
-    /* 日報テーブル */
+    /* ===== 日報テーブル ===== */
     .table{
       width:100%;
       border-collapse:collapse;
@@ -175,7 +239,7 @@
       text-align:left;
     }
     .table tfoot td{
-      background:#fff3c5;
+      background:#ffeaa7;
       font-weight:800;
     }
     .num-input{
@@ -185,6 +249,7 @@
       border:1px solid #ccc;
       font-size:12px;
       text-align:right;
+      background:#ffffff;
     }
 
     .total-today{
@@ -209,7 +274,7 @@
       margin-top:2px;
     }
 
-    /* メッセージ */
+    /* ===== メッセージ ===== */
     .msg{
       margin-top:8px;
       font-size:12px;
@@ -228,7 +293,7 @@
       color:#a71d2a;
     }
 
-    /* 月次実績 */
+    /* ===== 月次実績 ===== */
     .month-table-wrap{
       overflow-x:auto;
       margin-top:8px;
@@ -254,7 +319,7 @@
     .month-table th:first-child{
       position:sticky;
       left:0;
-      background:#fff;
+      background:#ffffff;
       text-align:left;
     }
     .month-summary{
@@ -262,7 +327,7 @@
       font-size:12px;
     }
 
-    /* データ管理 */
+    /* ===== データ管理 ===== */
     #backupJson{
       font-size:11px;
     }
@@ -273,20 +338,38 @@
   </style>
 </head>
 <body>
-  <div class="app-header">
-    <div class="app-title">OFA 売上計算ツール</div>
-    <div class="app-sub">日報入力 × 取引先ごとの単価 & ロイヤリティ × 月次実績 × JSONバックアップ</div>
+  <!-- ヘッダー -->
+  <div class="app-header-wrap">
+    <header class="app-header">
+      <div class="app-header-top">
+        <div class="header-logo-square">
+          <span class="logo-o">O</span>
+          <span class="logo-f">F</span>
+          <span class="logo-a">A</span>
+        </div>
+        <div class="app-title-block">
+          <div class="app-title">OFA GROUP 売上計算ツール</div>
+          <div class="app-sub">日報入力 × 取引先ごとの単価 & ロイヤリティ × 月次実績 × JSONバックアップ</div>
+          <div class="app-badge-row">
+            <div class="app-badge">ドライバー個人 売上管理</div>
+            <div class="app-badge">ブラウザだけで完結</div>
+            <div class="app-badge">データは端末内ローカル保存</div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <!-- タブバー -->
+    <div class="tab-bar-wrap">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="daily">① 日報入力</button>
+        <button class="tab-btn" data-tab="unit">② 単価設定</button>
+        <button class="tab-btn" data-tab="monthly">③ 月次実績</button>
+        <button class="tab-btn" data-tab="data">④ データ管理</button>
+      </div>
+    </div>
   </div>
 
   <div class="container">
-    <!-- タブ -->
-    <div class="tab-bar">
-      <button class="tab-btn active" data-tab="daily">① 日報入力</button>
-      <button class="tab-btn" data-tab="unit">② 単価設定</button>
-      <button class="tab-btn" data-tab="monthly">③ 月次実績</button>
-      <button class="tab-btn" data-tab="data">④ データ管理</button>
-    </div>
-
     <!-- ① 日報入力 -->
     <div id="tab_daily" class="tab-content">
       <div class="card">
